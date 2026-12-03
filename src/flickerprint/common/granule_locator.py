@@ -204,7 +204,7 @@ class GranuleDetector:
             raise ValueError("no granule detection method {}".format(method))
 
 
-        self.granule_locations = _detect_granules_dog( 
+        self.granule_locations = _detect_granules_log( 
                 self.processed_image,
                 min_size,
                 max_size,
@@ -396,7 +396,7 @@ class GranuleDetector:
 
 
 def _detect_granules_dog(
-    image, min_size, max_size, pixel_size=None, threshold=0.1, overlap=0
+    image, min_size, max_size, pixel_size=None, threshold=0.1, overlap=0.5
 ):
     """Blob detection based on the Difference of Gaussian (DoG) method.
 
@@ -431,6 +431,40 @@ def _detect_granules_dog(
     max_sigma = _convertToSigma(max_size, pixel_size)
 
     return blob_dog(
+        image, min_sigma, max_sigma, threshold=None, threshold_rel=threshold, overlap=overlap,
+    )
+
+def _detect_granules_log(
+    image, min_size, max_size, pixel_size=None, threshold=0.1, overlap=0.7
+):
+    """Gather the location of the granule using a LoG approach.
+
+    This is the most accurate method, but is quite slow and requires that we provide
+    an expected size for the granules. If ``pixel_size`` if provided, then this is
+    used to relate the size of the pixel to the physical size of the granule.
+
+    Parameters
+    ----------
+
+    image : np.ndarray
+        A 2D or 3D array containing the image
+    min_size : float
+        The minimum expected size of the granules to search for
+    max_size : float
+        The maximum expected size of the granules to search for
+    pixel_size: float
+
+
+    Returns
+    -------
+
+    blobs
+        [(x, y, r), ...] : return the center points of the granules.
+    """
+    min_sigma = _convertToSigma(min_size, pixel_size)
+    max_sigma = _convertToSigma(max_size, pixel_size)
+
+    return blob_log(
         image, min_sigma, max_sigma, threshold=None, threshold_rel=threshold, overlap=overlap,
     )
 
