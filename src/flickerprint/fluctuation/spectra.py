@@ -153,11 +153,17 @@ class SpectrumFitterBuilder:
 
         for starting_point in starting_points:
             x0 = starting_point[1:]
-            minimiser_result = least_squares(
-                fun=residual_function,
-                x0=x0,
-                bounds = ([0.0,0.0], [np.inf, np.inf]),
-            )
+            try:
+                minimiser_result = least_squares(
+                    fun=residual_function,
+                    x0=x0,
+                    bounds = ([0.0,0.0], [np.inf, np.inf]),
+                )
+            except ValueError as e:
+                # e.g. scipy "`x` is not within the trust region": skip this start point
+                # and keep the result from the other start points.
+                print(f"Fit start point failed ({e}); skipped", flush=True)
+                continue
 
             if 2*minimiser_result["cost"] < best_fit_value: # The definition used in least_squares has a factor of 1/2 in it that we don't use in our minimisation.
                 best_fit_value = 2*minimiser_result["cost"]
@@ -236,11 +242,17 @@ class SpectrumFitterBuilder_ST_Only(SpectrumFitterBuilder):
 
         for starting_point in starting_points:
             x0 = starting_point[1:]
-            minimiser_result = least_squares(
-                fun=residual_function,
-                x0=x0,
-                bounds = ([0.0], [np.inf]),
-            )
+            try:
+                minimiser_result = least_squares(
+                    fun=residual_function,
+                    x0=x0,
+                    bounds = ([0.0], [np.inf]),
+                )
+            except ValueError as e:
+                # e.g. scipy "`x` is not within the trust region": skip this start point
+                # and keep the result from the other start points.
+                print(f"Fit start point failed ({e}); skipped", flush=True)
+                continue
 
             if 2*minimiser_result["cost"] < best_fit_value:
                 best_fit_value = 2*minimiser_result["cost"]

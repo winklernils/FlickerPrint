@@ -124,15 +124,20 @@ def process_fourier_file(fourier_path: Path, output: Path, plotting: bool=False,
         mag_df["figure_path"] = frame_info["input_path"]
         magnitude_df.append(mag_df)
 
-        # try:
-        residuals, minimisation_function = spectrum_builder.create_fitting_function(experimental_spectrum) # We need to do this one separately as it is needed for plotting.
-        fitting_result = spectrum_builder.minimiser(residuals, minimisation_function)
-        if fitting_result is None:
+        try:
+            residuals, minimisation_function = spectrum_builder.create_fitting_function(experimental_spectrum) # We need to do this one separately as it is needed for plotting.
+            fitting_result = spectrum_builder.minimiser(residuals, minimisation_function)
+            if fitting_result is None:
+                continue
+            ST_only_fitting_result = ST_only_builder.minimiser(
+                *ST_only_builder.create_fitting_function(experimental_spectrum))
+        except ValueError as e:
+            print(f"Fit failed for granule {granule_id} ({e}); granule skipped", flush=True)
             continue
-        ST_only_fitting_result = ST_only_builder.minimiser(
-            *ST_only_builder.create_fitting_function(experimental_spectrum))
-        # except ValueError:
-        #     continue
+        if ST_only_fitting_result is None:
+            # Surface-tension-only fit failed at every start point: keep the granule but
+            # set sigma_st, sigma_err_st and fitting_diff to NaN (fails the fitting_diff filter).
+            ST_only_fitting_result = {"sigma_ST_bar": np.nan, "sigma_ST_bar_err": np.nan, "fitting_error_ST": np.nan}
 
         mag_df['best_fit'] = spectrum_builder.get_spectra(
             fitting_result['sigma_bar'], fitting_result['kappa_scale']
